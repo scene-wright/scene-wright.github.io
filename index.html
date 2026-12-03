@@ -1,19 +1,511 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SceneWright</title>
-<style>
-  :root { --bg: #fff; --fg: #111; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #0d0d0d; --fg: #f2f2f2; } }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
-  body { display: flex; align-items: center; justify-content: center;
-         font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-  h1 { margin: 0 16px; font-size: clamp(2.5rem, 9vw, 6rem); font-weight: 600; letter-spacing: -0.02em; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5faff">
+  <title>SceneWright: Benchmarking Coding Agents on Multi-View Procedural 3D Modeling of Outdoor Scenes</title>
+  <meta name="description" content="SceneWright is a benchmark of 50 outdoor scenes with exact Blender ground truth. Coding agents model each scene in Blender code from calibrated views, and the submitted scene is scored directly against the ground truth.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SceneWright: Benchmarking Coding Agents on Multi-View Procedural 3D Modeling of Outdoor Scenes">
+  <meta property="og:description" content="50 outdoor scenes, 100 tasks, 22 model-harness configurations. Can a coding agent reconstruct an outdoor scene in code from calibrated views?">
+  <meta property="og:image" content="https://scene-wright.github.io/assets/img/og.jpg">
+  <meta property="og:url" content="https://scene-wright.github.io/">
+  <link rel="canonical" href="https://scene-wright.github.io/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/site.css?v=84">
+  <script>
+    /* ===== Project links: fill in when public. A link left empty hides its button. ===== */
+    window.SW_LINKS = {
+      arxiv: "https://arxiv.org/abs/2611.40692v1",              // arXiv abstract page
+      video: "#overview",                                       // the film on this page; or a YouTube / Bilibili link
+      huggingface: "https://huggingface.co/papers/2611.40692",  // Hugging Face paper page
+      code: ""              // code repository (this button stays hidden while empty)
+    };
+  </script>
+  <script src="assets/js/data.js?v=5" defer></script>
+  <script src="assets/js/core.js?v=12" defer></script>
+  <script src="assets/js/charts.js?v=27" defer></script>
+  <script src="assets/js/sections.js?v=35" defer></script>
 </head>
 <body>
-<h1>SceneWright</h1>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h9.2M8.6 3.8 12.8 8l-4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 16 16"><rect x="2" y="3.6" width="12" height="8.8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="m2.6 4.6 5.4 4.1 5.4-4.1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.2" y="5.2" width="8" height="8.8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10.8 3.4V3a1.4 1.4 0 0 0-1.4-1.4H4a1.4 1.4 0 0 0-1.4 1.4v6.4A1.4 1.4 0 0 0 4 10.8h.4" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="m3.4 8.4 3 3 6.2-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-left" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-right" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.3v9.4L12.6 8z" fill="currentColor"/></symbol>
+  <symbol id="i-arxiv" viewBox="0 0 24 24"><path d="M3.8423 0a1.0037 1.0037 0 0 0-.922.6078c-.1536.3687-.0438.6275.2938 1.1113l6.9185 8.3597-1.0223 1.1058a1.0393 1.0393 0 0 0 .003 1.4229l1.2292 1.3135-5.4391 6.4444c-.2803.299-.4538.823-.2971 1.1986a1.0253 1.0253 0 0 0 .9585.635.9133.9133 0 0 0 .6891-.3405l5.783-6.126 7.4902 8.0051a.8527.8527 0 0 0 .6835.2597.9575.9575 0 0 0 .8777-.6138c.1577-.377-.017-.7502-.306-1.1407l-7.0518-8.3418 1.0632-1.13a.9626.9626 0 0 0 .0089-1.3165L4.6336.4639s-.3733-.4535-.768-.463zm0 .272h.0166c.2179.0052.4874.2715.5644.3639l.005.006.0052.0055 10.169 10.9905a.6915.6915 0 0 1-.0072.945l-1.0666 1.133-1.4982-1.7724-8.5994-10.39c-.3286-.472-.352-.6183-.2592-.841a.7307.7307 0 0 1 .6704-.4401Zm14.341 1.5701a.877.877 0 0 0-.6554.2418l-5.6962 6.1584 1.6944 1.8319 5.3089-6.5138c.3251-.4335.479-.6603.3247-1.0292a1.1205 1.1205 0 0 0-.9763-.689zm-7.6557 12.2823 1.3186 1.4135-5.7864 6.1295a.6494.6494 0 0 1-.4959.26.7516.7516 0 0 1-.706-.4669c-.1119-.2682.0359-.6864.2442-.9083l.0051-.0055.0047-.0055z" fill="currentColor"/></symbol>
+  <symbol id="i-hf" viewBox="0 0 24 24"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z" fill="currentColor"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z" fill="currentColor"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M10 8.6v6.8l5.6-3.4z" fill="currentColor"/></symbol>
+</svg>
+
+<a class="skip" href="#leaderboard">Skip to the leaderboard</a>
+
+<header class="topbar">
+  <nav class="topbar-inner" aria-label="Sections">
+    <a class="brand" href="#top"><img src="assets/img/logo/scenewright-96.webp" alt="" width="24" height="27">SceneWright</a>
+    <div class="topbar-links">
+      <a href="#leaderboard" data-nav="leaderboard">Leaderboard</a>
+      <a href="#overview" data-nav="overview">Overview</a>
+      <a href="#scenes" data-nav="scenes">Scenes</a>
+      <a href="#tasks" data-nav="tasks">Tasks</a>
+      <a href="#scores" data-nav="scores">Metrics</a>
+      <a href="#results" data-nav="results">Results</a>
+      <a href="#findings" data-nav="findings">Findings</a>
+      <a href="#skills" data-nav="skills">Skills</a>
+    </div>
+  </nav>
+</header>
+
+<main id="project">
+
+  <!-- ======================================== HERO -->
+  <section id="top" class="hero" aria-labelledby="project-title">
+    <div class="hero-bg" aria-hidden="true">
+      <video class="hero-bg-video" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1">
+        <source src="assets/video/hero-walk-portrait.mp4" type="video/mp4" media="(max-width: 900px)">
+        <source src="assets/video/hero-walk-1080p.webm" type="video/webm">
+        <source src="assets/video/hero-walk-1080p.mp4" type="video/mp4">
+      </video>
+    </div>
+    <script>
+      /* start the background walk (muted, looped); a still poster when the reader asks for reduced motion */
+      (function () {
+        var v = document.querySelector('.hero-bg-video');
+        v.poster = 'assets/video/' + (window.innerWidth > 900 ? 'hero-walk-poster-1920.webp' : 'hero-walk-portrait-poster.webp');
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        v.preload = 'auto'; v.autoplay = true; var p = v.play(); if (p && p.catch) p.catch(function () {});
+      })();
+    </script>
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <h1 class="project-title" id="project-title">
+          <span class="title-main">SceneWright</span>
+          <span class="title-subtitle">Benchmarking Coding Agents on Multi-View Procedural 3D Modeling of Outdoor Scenes</span>
+        </h1>
+        <div class="project-credits">
+          <p class="authors">
+            <span><a href="https://scholar.google.com/citations?user=nbvkScUAAAAJ" target="_blank" rel="noopener">Yuning Zhang</a><sup>1,5*</sup></span>
+            <span><a href="https://htchen.com/" target="_blank" rel="noopener">Haotian Chen</a><sup>1,5*</sup></span>
+            <span><a href="https://scholar.google.com/citations?user=vda7pfwAAAAJ" target="_blank" rel="noopener">Yangmiao Zhang</a><sup>2,5*</sup></span>
+            <span><a href="https://scholar.google.com/citations?user=qqSPRgMAAAAJ" target="_blank" rel="noopener">Tiexin Li</a><sup>3</sup></span>
+            <span>Yuanbin Zhu<sup>4</sup></span>
+            <span>Xiaosong Gao<sup>4</sup></span>
+            <span>Binxuan Hu<sup>4</sup></span>
+            <span>Linxi Yu<sup>4</sup></span>
+            <span><a href="https://tsrigo.github.io/" target="_blank" rel="noopener">Weikai Huang</a><sup>6</sup></span>
+            <span><a href="https://scholar.google.com/citations?user=l4LPBs0AAAAJ" target="_blank" rel="noopener">Xinke Li</a><sup>3</sup><svg class="mail" aria-label="corresponding author" role="img"><use href="#i-mail"/></svg></span>
+          </p>
+          <p class="affiliations">
+            <span><sup>1</sup>USTC</span><span><sup>2</sup>UESTC</span><span><sup>3</sup>CityUHK</span><span><sup>4</sup>SoTALab</span><span><sup>5</sup>LLLab</span><span><sup>6</sup>SJTU</span>
+          </p>
+          <p class="credit-notes"><span><sup>*</sup>Equal contribution</span><span><svg class="mail" aria-hidden="true"><use href="#i-mail"/></svg>Corresponding author</span></p>
+        </div>
+        <div class="project-resources" role="group" aria-label="Project resources">
+          <a class="btn is-primary" data-link="arxiv"><svg aria-hidden="true"><use href="#i-arxiv"/></svg>arXiv</a>
+          <a class="btn is-primary" data-link="video"><svg aria-hidden="true"><use href="#i-video"/></svg>Video</a>
+          <a class="btn is-primary" data-link="huggingface"><svg aria-hidden="true"><use href="#i-hf"/></svg>Hugging Face</a>
+          <a class="btn is-primary" data-link="code" data-optional><svg aria-hidden="true"><use href="#i-github"/></svg>Code</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================== 01 LEADERBOARD -->
+  <section id="leaderboard" class="section" data-nav="leaderboard" aria-labelledby="lb-title">
+    <div class="section-inner">
+      <header class="sec-head">
+        <p class="sec-num">01</p>
+        <h2 id="lb-title">Leaderboard</h2>
+        <p class="one-line">11 models under their vendor CLI and OpenCode: 22 configurations, each run once on all 100 tasks.</p>
+      </header>
+      <div class="tabs lb-tabs" role="radiogroup" aria-label="Score shown" data-control="lb-score">
+        <button type="button" role="radio" aria-checked="true" data-value="overall">Overall</button>
+        <button type="button" role="radio" aria-checked="false" data-value="t1"><b>T1</b>by images</button>
+        <button type="button" role="radio" aria-checked="false" data-value="t2"><b>T2</b>by video</button>
+      </div>
+      <div class="lb-wrap card">
+        <table class="lb" data-lb>
+          <caption class="sr-only">Scores of the 22 configurations: the selected score and its four parts, E1 to E4.</caption>
+          <thead>
+            <tr>
+              <th class="c-tier" rowspan="2" scope="col">Tier</th>
+              <th class="c-rank" rowspan="2" scope="col">#</th>
+              <th class="c-cfg" rowspan="2" scope="col">Model <span class="h-sub">· harness</span></th>
+              <th class="c-bar" rowspan="2" scope="col" data-lb-h="bar">Overall <span class="h-sub">· shares of <var>E&#x304;</var><sub>1</sub>–<var>E&#x304;</var><sub>4</sub></span></th>
+              <th class="c-num c-j" rowspan="2" scope="col" data-lb-h="val"><span class="m-only">Overall </span><var>J</var></th>
+              <th class="c-group c-e" colspan="4" scope="colgroup" data-lb-h="group">Mean over T1 and T2</th>
+            </tr>
+            <tr>
+              <th class="c-num c-e" scope="col" data-lb-h="e"><i class="sw s1"></i><var>E&#x304;</var><sub>1</sub><small>Layout</small></th>
+              <th class="c-num c-e" scope="col" data-lb-h="e"><i class="sw s2"></i><var>E&#x304;</var><sub>2</sub><small>Semantic</small></th>
+              <th class="c-num c-e" scope="col" data-lb-h="e"><i class="sw s3"></i><var>E&#x304;</var><sub>3</sub><small>Geometry</small></th>
+              <th class="c-num c-e" scope="col" data-lb-h="e"><i class="sw s4"></i><var>E&#x304;</var><sub>4</sub><small>Visual</small></th>
+            </tr>
+          </thead>
+        </table>
+      </div>
+      <noscript><p class="note">The leaderboard needs JavaScript. The full table is Table 1 of the paper.</p></noscript>
+    </div>
+  </section>
+
+  <!-- ======================================== 02 OVERVIEW: THE FILM -->
+  <section id="overview" class="section alt" data-nav="overview" aria-labelledby="film-title">
+    <div class="section-inner">
+      <header class="sec-head">
+        <p class="sec-num">02</p>
+        <h2 id="film-title">SceneWright in One Minute</h2>
+      </header>
+      <div class="film-player">
+        <video class="film-video" playsinline preload="none" disablepictureinpicture
+               data-poster-lg="assets/video/film-poster-1920.webp" data-poster-sm="assets/video/film-poster-960.webp"
+               data-src-sm="assets/video/film-720p.mp4" data-src-lg="assets/video/film-1080p.mp4"
+               aria-label="SceneWright film, one minute, with music"></video>
+        <button class="film-play" type="button" aria-label="Play the video (one minute, with sound)"><svg aria-hidden="true"><use href="#i-play"/></svg>Play the video</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================== 03 SCENES (five types, all 50 scenes) -->
+  <section id="scenes" class="section" data-nav="scenes" aria-labelledby="scenes-title">
+    <div class="section-inner">
+      <header class="sec-head">
+        <p class="sec-num">03</p>
+        <h2 id="scenes-title">Fifty Scenes in Five Types</h2>
+        <p>Outdoor scenes of five types, each with its own layout topology, ten scenes per type.</p>
+      </header>
+      <dl class="scene-stats">
+        <div><dt>buildings</dt><dd>359</dd></div>
+        <div><dt>objects</dt><dd>2,015</dd></div>
+        <div><dt>across the largest site</dt><dd>189<small> m</small></dd></div>
+      </dl>
+      <div class="tabs scene-tabs" role="radiogroup" aria-label="Scene type" data-control="scene-type">
+        <button type="button" role="radio" aria-checked="true" data-value="S1"><b>S1</b>Straight street</button>
+        <button type="button" role="radio" aria-checked="false" data-value="S2"><b>S2</b>L-shaped corner</button>
+        <button type="button" role="radio" aria-checked="false" data-value="S3"><b>S3</b>Crossroads</button>
+        <button type="button" role="radio" aria-checked="false" data-value="S4"><b>S4</b>Organic scene</button>
+        <button type="button" role="radio" aria-checked="false" data-value="S5"><b>S5</b>Natural scene</button>
+      </div>
+      <div data-type-groups></div>
+    </div>
+  </section>
+
+  <!-- ======================================== 04 TWO TASKS -->
+  <section id="tasks" class="section alt" data-nav="tasks" aria-labelledby="tasks-title">
+    <div class="section-inner">
+      <header class="sec-head">
+        <p class="sec-num">04</p>
+        <h2 id="tasks-title">Two Tasks per Scene</h2>
+        <p>Both tasks rebuild the scene in code from calibrated inputs: T1 from images, T2 from a survey video.</p>
+      </header>
+      <div class="tasks-rows">
+        <article class="task-row card" aria-labelledby="t1-title">
+          <header class="task-head"><h3 id="t1-title"><span class="type-code">T1</span>by images</h3><p class="task-desc">The map view and eight images, each with its camera.</p></header>
+          <div class="task-grid t1-grid">
+            <figure class="rig">
+              <div class="rig-map is-43"><svg class="rig-svg" data-rig="t1" role="group" aria-label="Map view with the cameras of views 1 to 9; select a camera to see its view."></svg></div>
+              <figcaption class="rig-caption">Select a camera to see its view.</figcaption>
+            </figure>
+            <figure class="t1-stage" data-t1-stage>
+              <div class="stage-box is-43">
+                <img class="stage-layer stage-img" alt="" decoding="async">
+                <img class="stage-layer stage-img" alt="" decoding="async">
+                <span class="stage-num" aria-hidden="true" hidden></span>
+              </div>
+              <figcaption class="rig-caption" data-t1-caption aria-live="polite"></figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="task-row card" aria-labelledby="t2-title">
+          <header class="task-head"><h3 id="t2-title"><span class="type-code">T2</span>by video</h3><p class="task-desc">The map view and one survey video, each with its camera.</p></header>
+          <div class="task-grid t2-grid">
+            <figure class="rig">
+              <div class="rig-map is-43"><svg class="rig-svg" data-rig="t2" role="img" aria-label="Map view with the drone's flight path."></svg></div>
+              <figcaption class="rig-caption">The drone's path; the blue dot follows the video.</figcaption>
+            </figure>
+            <figure class="t2-video">
+              <div class="video-wrap">
+                <video class="survey-video" controls muted playsinline preload="none" disablepictureinpicture
+                       poster="assets/video/survey-S3_006-poster.webp" src="assets/video/survey-S3_006-540p.mp4"
+                       aria-label="Survey video of a crossroads scene, played at about 16 times speed."></video>
+                <span class="speed-badge" aria-hidden="true">16× speed</span>
+              </div>
+              <figcaption class="task-legend"><b>Survey video</b> plays at about 16× speed.</figcaption>
+            </figure>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================== 05 FOUR SCORES -->
+  <section id="scores" class="section" data-nav="scores" aria-labelledby="scores-title">
+    <div class="section-inner">
+      <header class="sec-head">
+        <p class="sec-num">05</p>
+        <h2 id="scores-title">Evaluation Metrics</h2>
+        <p>All four compare a submission with the exact ground truth in the cameras' frame, without registration.</p>
+      </header>
+      <div class="score-grid">
+        <article class="score-card card">
+          <h3><span class="e-tag">E<sub>1</sub></span>Layout</h3>
+          <p>Per-class overlap on a plan grid, plus building heights.</p>
+          <div class="score-fig" data-score="e1"></div>
+        </article>
+        <article class="score-card card">
+          <h3><span class="e-tag">E<sub>2</sub></span>Semantic composition</h3>
+          <p>Facades and objects on the 3D surface, by class and by instance.</p>
+          <div class="score-fig" data-score="e2"></div>
+        </article>
+        <article class="score-card card">
+          <h3><span class="e-tag">E<sub>3</sub></span>Geometric fidelity</h3>
+          <p>Per-pixel depth and normals: missing, extra, or matched surfaces.</p>
+          <div class="score-fig" data-score="e3"></div>
+        </article>
+        <article class="score-card card">
+          <h3><span class="e-tag">E<sub>4</sub></span>Visual fidelity</h3>
+          <p>Appearance from held-out views: DINOv2 and color similarity.</p>
+          <div class="score-fig" data-score="e4"></div>
+        </article>
+      </div>
+      <div class="score-brace" aria-hidden="true"><svg class="brace-svg"></svg></div>
+      <article class="overall-box card">
+        <h3><span class="e-tag"><var>J</var></span>Overall</h3>
+        <p><var>E</var><sub>m</sub>: mean of <var>E</var><sub>1</sub>–<var>E</var><sub>4</sub> per task; <var>J</var>: mean of <var>E</var><sub>m</sub> over all 100 tasks.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ======================================== 06 WHAT THE AGENTS BUILT -->
+  <section id="results" class="section alt" data-nav="results" aria-labelledby="results-title">
+    <div class="section-inner">
+      <header class="sec-head">
+        <p class="sec-num">06</p>
+        <h2 id="results-title">Results Gallery</h2>
+        <p>Submissions on T1 under each vendor CLI, ordered by Overall, each filmed along the same 20-second orbit; click one to play it larger.</p>
+      </header>
+      <div class="tabs" role="radiogroup" aria-label="Scene type" data-control="subs-type">
+        <button type="button" role="radio" aria-checked="true" data-value="S1"><b>S1</b>Straight street</button>
+        <button type="button" role="radio" aria-checked="false" data-value="S2"><b>S2</b>L-shaped corner</button>
+        <button type="button" role="radio" aria-checked="false" data-value="S3"><b>S3</b>Crossroads</button>
+        <button type="button" role="radio" aria-checked="false" data-value="S4"><b>S4</b>Organic scene</button>
+        <button type="button" role="radio" aria-checked="false" data-value="S5"><b>S5</b>Natural scene</button>
+      </div>
+      <div class="subs-grid"></div>
+    </div>
+  </section>
+
+  <!-- ======================================== 07 FINDINGS -->
+  <section id="findings" class="section" data-nav="findings" aria-labelledby="findings-title">
+    <div class="section-inner">
+      <header class="sec-head">
+        <p class="sec-num">07</p>
+        <h2 id="findings-title">Our Findings</h2>
+      </header>
+      <article class="finding">
+        <div class="finding-text">
+          <p class="finding-num">Finding 1</p>
+          <h3>Models set the tier</h3>
+          <p class="stat">4<span> tiers</span></p>
+          <p class="stat-label">grouped by Overall score</p>
+          <p>Tier 1 holds all four configurations of GPT-6 Astra and Gemini 4 Argon; tier 4 all four of GLM-5.3-Flash and Seed Doubao 2.1 Pro.</p>
+        </div>
+        <div class="chart-frame card" data-chart="tiers"></div>
+      </article>
+      <article class="finding">
+        <div class="finding-text">
+          <p class="finding-num">Finding 2</p>
+          <h3>The harness effect varies by model</h3>
+          <p class="stat">5<span> vs </span>6</p>
+          <p class="stat-label">models score higher under their vendor CLI vs under OpenCode</p>
+          <p>Changing a model's harness moves Overall by 0.023 on average in absolute value, and by at most 0.056 (Claude Sonnet 5.5).</p>
+        </div>
+        <div class="chart-frame card" data-chart="harness"></div>
+      </article>
+      <article class="finding">
+        <div class="finding-text">
+          <p class="finding-num">Finding 3</p>
+          <h3>Structure separates agents more than appearance</h3>
+          <p class="stat">0.40–0.43</p>
+          <p class="stat-label">range of Ē<sub>1</sub> to Ē<sub>3</sub> across configurations, against 0.24 for Ē<sub>4</sub></p>
+          <p>Agents differ less in how their scenes look than in where things are and what shape they have.</p>
+        </div>
+        <div class="chart-frame card" data-chart="structure"></div>
+      </article>
+      <article class="finding">
+        <div class="finding-text">
+          <p class="finding-num">Finding 4</p>
+          <h3>A dense survey video brings little gain</h3>
+          <p class="stat">+0.009</p>
+          <p class="stat-label">mean gain of T2 · by video over T1 · by images in <var>E</var><sub>m</sub></p>
+          <p>Both tasks rank the configurations almost identically, and even the strongest agents use under 1% of the video's frames.</p>
+        </div>
+        <div class="chart-frame card" data-chart="dense"></div>
+      </article>
+      <article class="finding">
+        <div class="finding-text">
+          <p class="finding-num">Finding 5</p>
+          <h3>Quality is weakly correlated with resource use</h3>
+          <p class="stat">0.49–1.87<span>×</span></p>
+          <p class="stat-label">median tokens per run under the vendor CLI, relative to OpenCode, for the same model</p>
+          <p>Overall is nearly unrelated to per-run tokens and time; a harness changes cost more than score.</p>
+        </div>
+        <div class="chart-frame card" data-chart="cost"></div>
+      </article>
+      <article class="finding">
+        <div class="finding-text">
+          <p class="finding-num">Finding 6</p>
+          <h3>When a usable scene appears</h3>
+          <p class="stat"><span class="pre">about </span>90<span>%</span></p>
+          <p class="stat-label">of the final score comes with the first submission, on average</p>
+          <p>It comes after 4.5 minutes for GPT-6 Sol, but after more than half an hour for Gemini 4 Argon and HY-4.</p>
+        </div>
+        <div class="chart-frame card" data-chart="hour"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ======================================== 08 SKILLS (the order and wording of Sec. 4 and Sec. 5.4 of the paper) -->
+  <section id="skills" class="section alt" data-nav="skills" aria-labelledby="skills-title">
+    <div class="section-inner">
+      <header class="sec-head">
+        <p class="sec-num">08</p>
+        <h2 id="skills-title">Expert-Inspired Skills</h2>
+        <p>Practices of top agents, turned into three harness skills, improve the performance of two weaker models.</p>
+      </header>
+      <div class="tabs sk-tabs" role="radiogroup" aria-label="Expert-inspired skills" data-sk-tabs>
+        <button type="button" role="radio" aria-checked="true">What separates the tiers</button>
+        <button type="button" role="radio" aria-checked="false">The three skills</button>
+        <button type="button" role="radio" aria-checked="false">The skills raise the score</button>
+        <button type="button" role="radio" aria-checked="false">Score over the hour</button>
+      </div>
+      <div class="sk-stage" data-sk-stage>
+        <div class="sk-slide is-on" aria-label="What separates the tiers">
+        <div class="sk-row sk-tiers">
+          <div class="sk-text">
+            <p>Tier 1 agents inspect the inputs more fully, compare their scenes with them more often, and measure more accurately; they also hold off on materials until the main items are in place. The three skills target these practices.</p>
+            <p class="sk-note" id="beh-note"><span>Means over all tier 1 and tier 4 runs. Premature material edits: made while a main item is misplaced.</span><span class="sk-arrow" aria-hidden="true"></span></p>
+          </div>
+          <figure class="sk-table card">
+            <table class="beh" data-behaviors aria-describedby="beh-note">
+              <caption class="sr-only">Behaviors behind the skills, tier 1 against tier 4</caption>
+              <thead><tr><th scope="col">Behavior</th><th scope="col">Tier 1</th><th scope="col">Tier 4</th></tr></thead>
+            </table>
+          </figure>
+        </div>
+        </div>
+        <div class="sk-slide" aria-label="The three skills">
+        <p class="sk-lead">Each skill is a folder: a <code>SKILL.md</code> procedure and its scripts, with no ground truth, evaluator, or scores.</p>
+        <figure class="terminal" aria-label="The three skill folders in the agent's workspace">
+          <div class="term-bar"><i></i><i></i><i></i><span class="term-title">/work/input/skills/</span><span class="term-tag">harness</span></div>
+          <div class="term-body term-tree">
+            <div class="term-skill">
+              <p class="term-folder"><b class="term-badge">A</b>A_input/</p>
+              <p class="term-what"><b>Input processing</b>see everything in the images and the video</p>
+              <ul class="term-files"><li title="Survey every view first, read positions on metric tiles, and choose video frames.">SKILL.md</li><li title="Cameras from any calibration; pixel and world grids; zoomed metric tiles.">look.py</li><li title="Frame extraction, key frames, and contact sheets.">video.py</li></ul>
+            </div>
+            <div class="term-skill">
+              <p class="term-folder"><b class="term-badge">B</b>B_plan_update/</p>
+              <p class="term-what"><b>Plan and update</b>a complete rough scene early, then rounds of updates</p>
+              <ul class="term-files"><li title="Phases with deadlines; a complete rough scene submitted by 30% of the time, then rounds of updates.">SKILL.md</li><li title="Records the plan, its deadlines, and the progress through the phases.">plan.py</li><li title="An input view and the render from the same camera, side by side or overlaid.">compare.py</li></ul>
+            </div>
+            <div class="term-skill">
+              <p class="term-folder"><b class="term-badge">C</b>C_photogrammetry/</p>
+              <p class="term-what"><b>Photogrammetry and localization</b>measure with the cameras, do not guess</p>
+              <ul class="term-files"><li title="Cameras, ground, footprints, heights, then a check by reprojection.">SKILL.md</li><li title="Back-projection, triangulation, footprints, and height estimates.">photogrammetry.py</li></ul>
+            </div>
+          </div>
+        </figure>
+        </div>
+        <div class="sk-slide" aria-label="The skills raise the score">
+        <p class="sk-lead">Two tier 3 models score higher on all four metrics, most on <var>E&#x304;</var><sub>1</sub> and <var>E&#x304;</var><sub>3</sub>, and reach high scores earlier.</p>
+        <figure class="chart-frame card sk-fig" data-skill-bars></figure>
+        </div>
+        <div class="sk-slide" aria-label="Score over the hour">
+          <p class="sk-lead">Both models also reach high scores earlier.</p>
+        <figure class="chart-frame card sk-fig" data-skill-curves></figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================== CREDITS (no section number): the paper, its authors and their institutions -->
+  <section id="credits" class="section ack credits" aria-labelledby="credits-title">
+    <div class="section-inner">
+      <h2 id="credits-title" class="credits-title"><b>SceneWright</b>: Benchmarking Coding Agents on Multi-View Procedural 3D Modeling of Outdoor Scenes</h2>
+      <p class="authors">
+        <span><a href="https://scholar.google.com/citations?user=nbvkScUAAAAJ" target="_blank" rel="noopener">Yuning Zhang</a><sup>1,5*</sup></span>
+        <span><a href="https://htchen.com/" target="_blank" rel="noopener">Haotian Chen</a><sup>1,5*</sup></span>
+        <span><a href="https://scholar.google.com/citations?user=vda7pfwAAAAJ" target="_blank" rel="noopener">Yangmiao Zhang</a><sup>2,5*</sup></span>
+        <span><a href="https://scholar.google.com/citations?user=qqSPRgMAAAAJ" target="_blank" rel="noopener">Tiexin Li</a><sup>3</sup></span>
+        <span>Yuanbin Zhu<sup>4</sup></span>
+        <span>Xiaosong Gao<sup>4</sup></span>
+        <span>Binxuan Hu<sup>4</sup></span>
+        <span>Linxi Yu<sup>4</sup></span>
+        <span><a href="https://tsrigo.github.io/" target="_blank" rel="noopener">Weikai Huang</a><sup>6</sup></span>
+        <span><a href="https://scholar.google.com/citations?user=l4LPBs0AAAAJ" target="_blank" rel="noopener">Xinke Li</a><sup>3</sup><svg class="mail" aria-label="corresponding author" role="img"><use href="#i-mail"/></svg></span>
+      </p>
+      <p class="credit-notes"><span><sup>*</sup>Equal contribution</span><span><svg class="mail" aria-hidden="true"><use href="#i-mail"/></svg>Corresponding author</span></p>
+      <ul class="team-logos credits-logos" aria-label="Institutions">
+        <li><img src="assets/logos/ustc.svg" alt="University of Science and Technology of China" loading="lazy"><span><sup>1</sup>USTC</span></li>
+        <li><img src="assets/logos/uestc.svg" alt="University of Electronic Science and Technology of China" loading="lazy"><span><sup>2</sup>UESTC</span></li>
+        <li><img src="assets/logos/cityuhk.svg" alt="City University of Hong Kong" loading="lazy"><span><sup>3</sup>CityUHK</span></li>
+        <li><img src="assets/logos/sotalab.webp" alt="SoTALab" loading="lazy"><span><sup>4</sup>SoTALab</span></li>
+        <li><img src="assets/logos/lllab.webp" alt="LLLab" loading="lazy"><span><sup>5</sup>LLLab</span></li>
+        <li><img src="assets/logos/sjtu.svg" alt="Shanghai Jiao Tong University" loading="lazy"><span><sup>6</sup>SJTU</span></li>
+      </ul>
+      <p class="team-notes">This work was supported by SoTALab. We also thank Yuheng for helpful discussions.</p>
+      <div class="team-resources" role="group" aria-label="Project resources">
+        <a class="btn" data-link="code" data-optional><svg aria-hidden="true"><use href="#i-github"/></svg>Code</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================== BIBTEX (no section number; a divider sets it apart) -->
+  <section id="cite" class="bibtex-block" data-nav="cite" aria-labelledby="bibtex-title">
+    <div class="section-inner">
+      <hr class="divider">
+      <div class="citation card" id="bibtex">
+        <div class="citation-heading">
+          <h3 id="bibtex-title">BibTeX</h3>
+          <button class="btn citation-copy" type="button" aria-label="Copy BibTeX"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+        </div>
+<pre><code id="citation-text">@article{zhang2026scenewright,
+  title   = {{SceneWright}: Benchmarking Coding Agents on Multi-View Procedural {3D} Modeling of Outdoor Scenes},
+  author  = {Yuning Zhang and Haotian Chen and Yangmiao Zhang and Tiexin Li and Yuanbin Zhu and Xiaosong Gao and Binxuan Hu and Linxi Yu and Weikai Huang and Xinke Li},
+  journal = {arXiv preprint arXiv:2611.40692},
+  year    = {2026}
+}</code></pre>
+        <p class="citation-status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <a class="footer-project" href="#top">SceneWright</a>
+    <a class="footer-top" href="#top">Back to top</a>
+  </div>
+</footer>
+
+<div class="lightbox" hidden>
+  <div class="lightbox-backdrop" data-close></div>
+  <div class="lightbox-dialog" role="dialog" aria-modal="true" aria-label="Compare with the ground truth">
+    <button class="lightbox-close" type="button" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    <div class="lightbox-body"></div>
+    <button class="lightbox-nav prev" type="button" data-step="-1" aria-label="Previous submission"><svg aria-hidden="true"><use href="#i-left"/></svg></button>
+    <button class="lightbox-nav next" type="button" data-step="1" aria-label="Next submission"><svg aria-hidden="true"><use href="#i-right"/></svg></button>
+    <p class="lightbox-caption"></p>
+  </div>
+</div>
 </body>
 </html>
